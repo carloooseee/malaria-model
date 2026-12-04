@@ -379,6 +379,7 @@ def create_unified_figure(
     params: SimulationParameters,
     result: SimulationResult,
     ext_result: Optional[ExtendedSimulationResult] = None,
+    hide_baseline: bool = False,
 ) -> Figure:
     """Generate a single unified figure: transmission plot on top, evenly spaced vertical LaTeX below."""
     fig = plt.figure(figsize=(9.4, 6.7), dpi=100, facecolor=BG_COLOR)
@@ -401,12 +402,18 @@ def create_unified_figure(
         )
         ax_plot.legend(frameon=True, facecolor=BG_COLOR, edgecolor=BORDER_COLOR, fontsize=8.5, loc="center right")
     else:
-        l1, = ax_plot.plot(result.t, result.X * 100, label="Baseline Humans (%)", color="#D9381E", linewidth=2.0)
+        lines = []
+        if not hide_baseline:
+            l1, = ax_plot.plot(result.t, result.X * 100, label="Baseline Humans (%)", color="#D9381E", linewidth=2.0)
+            lines.append(l1)
         l2, = ax_plot.plot(ext_result.t, ext_result.x * 100, label="Extended Humans (%)", color="#15803D", linewidth=2.2)
-        l_bm, = ax_plot.plot(result.t, result.Y * 100, label="Baseline Mosquitoes (%)", color="#1F77B4", linestyle="--", linewidth=1.8)
+        lines.append(l2)
+        if not hide_baseline:
+            l_bm, = ax_plot.plot(result.t, result.Y * 100, label="Baseline Mosquitoes (%)", color="#1F77B4", linestyle="--", linewidth=1.8)
+            lines.append(l_bm)
         l_em, = ax_plot.plot(ext_result.t, ext_result.v * 100, label="Extended Inf. Mosq. (%)", color="#7C3AED", linestyle="-.", linewidth=1.8)
-        lines = [l1, l2, l_bm, l_em]
-        if result.R0 > 1.0 and result.x_star is not None:
+        lines.append(l_em)
+        if not hide_baseline and result.R0 > 1.0 and result.x_star is not None:
             l_eq = ax_plot.axhline(result.x_star * 100, color="#D9381E", linestyle=":", linewidth=1.3, alpha=0.8, label=f"Baseline Eq. x* ({result.x_star * 100:.1f}%)")
             lines.append(l_eq)
 
@@ -416,10 +423,12 @@ def create_unified_figure(
         ax_temp.tick_params(axis="y", colors=MUTED_COLOR, labelsize=8.5)
         lines.append(l3)
 
-        ax_plot.set_title(
-            f"Baseline vs. Extended (Climate-Driven) Dynamics over {result.days} Days (RK4)",
-            fontsize=10.8, fontweight="bold", color=FG_COLOR, pad=7
+        title_text = (
+            f"Extended (Climate-Driven) Dynamics over {result.days} Days (RK4)"
+            if hide_baseline
+            else f"Baseline vs. Extended (Climate-Driven) Dynamics over {result.days} Days (RK4)"
         )
+        ax_plot.set_title(title_text, fontsize=10.8, fontweight="bold", color=FG_COLOR, pad=7)
         labels = [l.get_label() for l in lines]
         ax_plot.legend(lines, labels, frameon=True, facecolor=BG_COLOR, edgecolor=BORDER_COLOR, fontsize=7.8, ncol=2, loc="upper left")
 
@@ -600,6 +609,7 @@ class MalariaModelApp:
         self.current_ext_result = None
         self.current_params = None
         self.extended_var = tk.BooleanVar(value=True)
+        self.hide_baseline_var = tk.BooleanVar(value=False)
 
         self._build_header()
         self._build_input_panel()
@@ -666,9 +676,26 @@ class MalariaModelApp:
             activebackground=BG_COLOR,
             selectcolor=BG_COLOR,
             cursor="hand2",
-            command=self.run_model,
+            command=self._on_extended_toggle,
         )
         chk_ext.grid(row=4, column=0, columnspan=2, sticky="w", padx=(4, 8), pady=3)
+
+        # Sub-checkbox shown only when Extended model is enabled
+        self.chk_hide_base = tk.Checkbutton(
+            input_frame,
+            text="Hide baseline curves",
+            variable=self.hide_baseline_var,
+            font=("Arial", 8),
+            bg=BG_COLOR,
+            fg=MUTED_COLOR,
+            activebackground=BG_COLOR,
+            selectcolor=BG_COLOR,
+            cursor="hand2",
+            command=self.run_model,
+        )
+        self.chk_hide_base.grid(row=5, column=0, columnspan=2, sticky="w", padx=(22, 8), pady=3)
+        if not self.extended_var.get():
+            self.chk_hide_base.grid_remove()
 
         for idx, (label_text, default_val, key) in enumerate(EXTENDED_FIELDS):
             row = 4 + (idx // 2)
@@ -868,6 +895,15 @@ class MalariaModelApp:
             plt.close(self.current_fig)
             self.current_fig = None
 
+    def _on_extended_toggle(self):
+        """Show or hide the 'Hide baseline curves' sub-option based on Extended toggle."""
+        if self.extended_var.get():
+            self.chk_hide_base.grid()
+        else:
+            self.hide_baseline_var.set(False)
+            self.chk_hide_base.grid_remove()
+        self.run_model()
+
     def run_model(self):
         """Validate inputs, run RK4 simulation(s), and render unified plot + LaTeX formulas."""
         params = self._parse_params()
@@ -891,7 +927,8 @@ class MalariaModelApp:
 
         # Re-render unified canvas (plot on top, LaTeX formulas with inputs below)
         self._clear_canvas()
-        self.current_fig = create_unified_figure(params, self.current_result, self.current_ext_result)
+        hide_base = self.extended_var.get() and self.hide_baseline_var.get()
+        self.current_fig = create_unified_figure(params, self.current_result, self.current_ext_result, hide_baseline=hide_base)
         self.fig_canvas = FigureCanvasTkAgg(self.current_fig, master=self.canvas_container)
         self.fig_canvas.draw()
         widget = self.fig_canvas.get_tk_widget()
