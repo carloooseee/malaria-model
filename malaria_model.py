@@ -33,7 +33,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 # Graphical User Interface (GUI) Settings (Pure white minimal theme)
 APP_TITLE = "Malaria Model: Ross-Macdonald Transmission Simulator"
 APP_SUBTITLE = "Baseline & Climate-Driven Host-Vector Models, RK4 Integration & Analytical Solution"
-WINDOW_SIZE = "980x1000"
+WINDOW_SIZE = "960x960"
 BG_COLOR = "#FFFFFF"
 FG_COLOR = "#111827"
 MUTED_COLOR = "#4B5563"
@@ -380,15 +380,14 @@ def create_unified_figure(
     result: SimulationResult,
     ext_result: Optional[ExtendedSimulationResult] = None,
 ) -> Figure:
-    """Generate a single unified figure: transmission plot on top, large vertical LaTeX solution below."""
-    fig_height = 10.2 if ext_result is not None else 9.2
-    fig = plt.figure(figsize=(9.2, fig_height), dpi=100, facecolor=BG_COLOR)
+    """Generate a single unified figure: transmission plot on top, evenly spaced vertical LaTeX below."""
+    fig = plt.figure(figsize=(9.4, 6.7), dpi=100, facecolor=BG_COLOR)
 
     # --------------------------------------------------------------------------
     # TOP SUBPLOT: Dynamic Transmission Curves (+ Temperature if Extended)
     # --------------------------------------------------------------------------
     plot_width = 0.80 if ext_result is not None else 0.87
-    ax_plot = fig.add_axes([0.08, 0.65, plot_width, 0.30])
+    ax_plot = fig.add_axes([0.08, 0.59, plot_width, 0.35])
     ax_plot.set_facecolor(BG_COLOR)
 
     if ext_result is None:
@@ -398,7 +397,7 @@ def create_unified_figure(
             ax_plot.axhline(result.x_star * 100, color="#D9381E", linestyle=":", linewidth=1.3, alpha=0.8, label=f"Equilibrium x* ({result.x_star * 100:.1f}%)")
         ax_plot.set_title(
             f"Baseline Malaria Transmission Dynamics over {result.days} Days (RK4)",
-            fontsize=11.5, fontweight="bold", color=FG_COLOR, pad=8
+            fontsize=11, fontweight="bold", color=FG_COLOR, pad=7
         )
         ax_plot.legend(frameon=True, facecolor=BG_COLOR, edgecolor=BORDER_COLOR, fontsize=8.5, loc="center right")
     else:
@@ -411,107 +410,109 @@ def create_unified_figure(
 
         ax_temp = ax_plot.twinx()
         l3, = ax_temp.plot(ext_result.t, ext_result.T, label="Temperature T(t) (°C)", color="#6B7280", linestyle="--", linewidth=1.5)
-        ax_temp.set_ylabel("Temperature (°C)", fontsize=9.5, color=MUTED_COLOR)
+        ax_temp.set_ylabel("Temperature (°C)", fontsize=9, color=MUTED_COLOR)
         ax_temp.tick_params(axis="y", colors=MUTED_COLOR, labelsize=8.5)
         lines.append(l3)
 
         ax_plot.set_title(
             f"Baseline vs. Extended (Climate-Driven) Dynamics over {result.days} Days (RK4)",
-            fontsize=11, fontweight="bold", color=FG_COLOR, pad=8
+            fontsize=10.8, fontweight="bold", color=FG_COLOR, pad=7
         )
         labels = [l.get_label() for l in lines]
         ax_plot.legend(lines, labels, frameon=True, facecolor=BG_COLOR, edgecolor=BORDER_COLOR, fontsize=8.2, loc="upper left")
 
-    ax_plot.set_xlabel("Time (Days)", fontsize=9.5, color=MUTED_COLOR)
-    ax_plot.set_ylabel("Infected Proportion (%)", fontsize=9.5, color=MUTED_COLOR)
+    ax_plot.set_xlabel("Time (Days)", fontsize=9, color=MUTED_COLOR)
+    ax_plot.set_ylabel("Infected Proportion (%)", fontsize=9, color=MUTED_COLOR)
     ax_plot.grid(True, linestyle=":", alpha=0.6, color="#D1D5DB")
     ax_plot.tick_params(colors=MUTED_COLOR, labelsize=8.5)
 
     # --------------------------------------------------------------------------
-    # BOTTOM SUBPLOT: Vertical Step-by-Step LaTeX Formulas & Solution
+    # BOTTOM SUBPLOT: Evenly Spaced Vertical Step-by-Step LaTeX Card
     # --------------------------------------------------------------------------
-    ax_formula = fig.add_axes([0.04, 0.02, 0.92, 0.56])
+    ax_formula = fig.add_axes([0.04, 0.015, 0.92, 0.515])
     ax_formula.set_facecolor(BG_COLOR)
     ax_formula.axis("off")
 
     card_rect = plt.Rectangle((0, 0), 1, 1, fill=False, edgecolor=BORDER_COLOR, linewidth=1.2)
     ax_formula.add_patch(card_rect)
 
-    y_pos = 0.96
-
-    def add_row(text: str, dy: float, fontsize: float = 11.0, bold: bool = False, color: str = FG_COLOR, x: float = 0.05):
-        nonlocal y_pos
-        ax_formula.text(
-            x, y_pos, text,
-            fontsize=fontsize,
-            fontweight=("bold" if bold else "normal"),
-            color=color,
-            va="top",
-        )
-        y_pos -= dy
+    # Collect rows as (text, weight, fontsize, bold, color, x, draw_divider_above)
+    rows = []
 
     # 1. Inputs Given
-    add_row("1. Model Inputs Provided:", 0.042, fontsize=10.5, bold=True, color=FG_COLOR, x=0.03)
+    rows.append(("1. Model Inputs Provided:", 0.78, 10.0, True, FG_COLOR, 0.03, False))
     base_inputs_math = (
         rf"$N={params.N:.0f},\ M={params.M:.0f},\ a={params.a},\ b={params.b},\ "
         rf"c={params.c},\ r={params.r},\ \mu_m={params.mu_m},\ \tau={params.tau},\ \text{{Days}}={params.days}$"
     )
-    add_row(base_inputs_math, 0.046, fontsize=10.2, color="#1F2937")
+    rows.append((base_inputs_math, 0.90, 9.8, False, "#1F2937", 0.05, False))
     if ext_result is not None:
         ext_inputs_math = (
             rf"$\text{{Climate: }}\ T_{{\text{{mean}}}}={params.T_mean}^\circ\text{{C}},\ "
             rf"A_T={params.A_T}^\circ\text{{C}},\ t_p={params.t_p},\ \kappa={params.kappa}$"
         )
-        add_row(ext_inputs_math, 0.046, fontsize=10.2, color="#1F2937")
+        rows.append((ext_inputs_math, 0.88, 9.6, False, "#1F2937", 0.05, False))
 
     # 2. Governing ODEs (stacked vertically)
-    y_pos -= 0.012
     if ext_result is None:
-        add_row(r"2. Governing Ross-Macdonald Differential Equations (with EIP $\tau$):", 0.042, fontsize=10.5, bold=True, color=MUTED_COLOR, x=0.03)
-        add_row(r"$\frac{dX}{dt} = m \cdot a \cdot b \cdot Y(1 - X) - r \cdot X$", 0.062, fontsize=12.0, color="#1E3A8A")
-        add_row(r"$\frac{dY}{dt} = a \cdot c \cdot e^{-\mu_m \tau} X(1 - Y) - \mu_m \cdot Y$", 0.062, fontsize=12.0, color="#1E3A8A")
+        rows.append((r"2. Governing Ross-Macdonald Differential Equations (with EIP $\tau$):", 0.78, 10.0, True, MUTED_COLOR, 0.03, True))
+        rows.append((r"$\frac{dX}{dt} = m \cdot a \cdot b \cdot Y(1 - X) - r \cdot X$", 1.15, 11.4, False, "#1E3A8A", 0.05, False))
+        rows.append((r"$\frac{dY}{dt} = a \cdot c \cdot e^{-\mu_m \tau} X(1 - Y) - \mu_m \cdot Y$", 1.15, 11.4, False, "#1E3A8A", 0.05, False))
     else:
-        add_row("2. Extended Climate-Driven System (x: Humans, z: Latent Mosq., v: Infectious Mosq.):", 0.040, fontsize=10.2, bold=True, color=MUTED_COLOR, x=0.03)
-        add_row(r"$\frac{dx}{dt} = m(t)\,a(T)\,b\,v(1 - x) - r\,x$", 0.056, fontsize=11.5, color="#1E3A8A")
-        add_row(r"$\frac{dz}{dt} = a(T)\,c\,x(1 - z - v) - \left(\frac{1}{\tau(T)} + \mu(T)\right)z$", 0.060, fontsize=11.5, color="#1E3A8A")
-        add_row(r"$\frac{dv}{dt} = \frac{z}{\tau(T)} - \mu(T)\,v$", 0.056, fontsize=11.5, color="#1E3A8A")
+        rows.append(("2. Extended Climate-Driven System (x: Humans, z: Latent Mosq., v: Infectious Mosq.):", 0.78, 9.6, True, MUTED_COLOR, 0.03, True))
+        rows.append((r"$\frac{dx}{dt} = m(t)\,a(T)\,b\,v(1 - x) - r\,x$", 1.15, 10.4, False, "#1E3A8A", 0.05, False))
+        rows.append((r"$\frac{dz}{dt} = a(T)\,c\,x(1 - z - v) - \left(\frac{1}{\tau(T)} + \mu(T)\right)z$", 1.25, 10.4, False, "#1E3A8A", 0.05, False))
+        rows.append((r"$\frac{dv}{dt} = \frac{z}{\tau(T)} - \mu(T)\,v$", 1.15, 10.4, False, "#1E3A8A", 0.05, False))
 
     # 3. Step-by-Step R0 Solution (vertical process)
-    y_pos -= 0.012
-    add_row(r"3. Step-by-Step Basic Reproduction Number ($R_0$) Solution:", 0.042, fontsize=10.5, bold=True, color=MUTED_COLOR, x=0.03)
-    add_row(rf"$\text{{Step 1 (Ratio): }}\quad m = \frac{{M}}{{N}} = \frac{{{params.M:.0f}}}{{{params.N:.0f}}} = {result.m:.4f}$", 0.062, fontsize=11.2)
-    add_row(r"$\text{Step 2 (Formula): }\quad R_0 = \frac{m \cdot a^2 \cdot b \cdot c \cdot e^{-\mu_m \tau}}{r \cdot \mu_m}$", 0.066, fontsize=11.5)
-    add_row(
+    rows.append((r"3. Step-by-Step Basic Reproduction Number ($R_0$) Solution:", 0.78, 10.0, True, MUTED_COLOR, 0.03, True))
+    rows.append((rf"$\text{{Step 1 (Ratio): }}\quad m = \frac{{M}}{{N}} = \frac{{{params.M:.0f}}}{{{params.N:.0f}}} = {result.m:.4f}$", 1.15, 10.6, False, FG_COLOR, 0.05, False))
+    rows.append((r"$\text{Step 2 (Formula): }\quad R_0 = \frac{m \cdot a^2 \cdot b \cdot c \cdot e^{-\mu_m \tau}}{r \cdot \mu_m}$", 1.20, 10.8, False, FG_COLOR, 0.05, False))
+    rows.append((
         rf"$\text{{Step 3 (Substitute): }}\quad R_0 = \frac{{{result.m:.2f} \times ({params.a})^2 \times {params.b} \times {params.c} \times e^{{-{params.mu_m}\cdot {params.tau}}}}}{{{params.r} \times {params.mu_m}}}$",
-        0.066, fontsize=11.2
-    )
-    add_row(
+        1.20, 10.5, False, FG_COLOR, 0.05, False
+    ))
+    rows.append((
         rf"$\text{{Step 4 (Evaluate): }}\quad R_0 = \frac{{{result.numerator:.6f}}}{{{result.denominator:.6f}}} = \mathbf{{{result.R0:.4f}}}$",
-        0.066, fontsize=11.5, bold=True
-    )
+        1.20, 10.8, True, FG_COLOR, 0.05, False
+    ))
 
     # 4. Outcome & Analytic Equilibrium (vertical process)
-    y_pos -= 0.012
-    add_row("4. Epidemiological Outcome & Analytic Steady-State:", 0.042, fontsize=10.5, bold=True, color=MUTED_COLOR, x=0.03)
+    rows.append(("4. Epidemiological Outcome & Analytic Steady-State:", 0.78, 10.0, True, MUTED_COLOR, 0.03, True))
     if result.R0 > 1.0 and result.x_star is not None and result.y_star is not None:
         tau_term = r"e^{-\mu_m \tau}" if params.tau != 0 else ""
-        add_row(rf"$R_0 = {result.R0:.4f} > 1 \quad \Longrightarrow \quad \text{{Endemic Persistence}}$", 0.048, fontsize=11.0, bold=True, color=ACCENT_GREEN)
-        add_row(
-            rf"$X^* = \frac{{R_0 - 1}}{{R_0 + \frac{{a c {tau_term}}}{{\mu_m}}}} = {result.x_star * 100:.2f}\%$",
-            0.068, fontsize=11.5, color=ACCENT_GREEN
-        )
-        add_row(
-            rf"$Y^* = \frac{{a c {tau_term} X^*}}{{a c {tau_term} X^* + \mu_m}} = {result.y_star * 100:.2f}\%$",
-            0.062, fontsize=11.5, color=ACCENT_GREEN
-        )
+        rows.append((rf"$R_0 = {result.R0:.4f} > 1 \quad \Longrightarrow \quad \text{{Endemic Persistence}}$", 0.92, 10.5, True, ACCENT_GREEN, 0.05, False))
+        rows.append((
+            rf"$X^* = \frac{{R_0 - 1}}{{R_0 + \frac{{a c {tau_term}}}{{\mu_m}}}} = {result.x_star * 100:.2f}\%, \qquad Y^* = \frac{{a c {tau_term} X^*}}{{a c {tau_term} X^* + \mu_m}} = {result.y_star * 100:.2f}\%$",
+            1.30, 10.8, False, ACCENT_GREEN, 0.05, False
+        ))
     else:
-        add_row(rf"$R_0 = {result.R0:.4f} \leq 1 \quad \Longrightarrow \quad \text{{Disease Dies Out}}$", 0.048, fontsize=11.0, bold=True, color=ACCENT_RED)
-        add_row(r"$X^* = 0.00\%, \qquad Y^* = 0.00\%$", 0.055, fontsize=11.5, color=ACCENT_RED)
+        rows.append((rf"$R_0 = {result.R0:.4f} \leq 1 \quad \Longrightarrow \quad \text{{Disease Dies Out}}$", 0.92, 10.5, True, ACCENT_RED, 0.05, False))
+        rows.append((r"$X^* = 0.00\%, \qquad Y^* = 0.00\%$", 0.95, 10.8, False, ACCENT_RED, 0.05, False))
 
     if ext_result is not None:
         ext_peak = float(np.max(ext_result.x) * 100)
         ext_day = int(np.argmax(ext_result.x))
-        add_row(rf"$\text{{Extended Model Peak Infected Humans: }}\ {ext_peak:.2f}\% \text{{ (Day {ext_day})}}$", 0.045, fontsize=10.8, bold=True, color=ACCENT_GREEN)
+        rows.append((rf"$\text{{Extended Peak Infected Humans: }}\ {ext_peak:.2f}\% \text{{ (Day {ext_day})}}$", 0.88, 10.3, True, ACCENT_GREEN, 0.05, False))
+
+    # Evenly distribute rows across [y_top, y_bottom] weighted by visual height
+    y_top, y_bottom = 0.965, 0.035
+    font_scale = 0.94 if ext_result is not None else 1.0
+    total_weight = sum(r[1] for r in rows)
+    y_curr = y_top
+    for text, weight, fontsize, bold, color, x, divider in rows:
+        slot_h = (y_top - y_bottom) * (weight / total_weight)
+        if divider:
+            ax_formula.plot([0.025, 0.975], [y_curr + 0.005, y_curr + 0.005], color="#F3F4F6", linewidth=1.0)
+        y_center = y_curr - 0.5 * slot_h
+        ax_formula.text(
+            x, y_center, text,
+            fontsize=fontsize * font_scale,
+            fontweight=("bold" if bold else "normal"),
+            color=color,
+            va="center",
+        )
+        y_curr -= slot_h
 
     return fig
 
@@ -596,7 +597,7 @@ class MalariaModelApp:
         self.current_result = None
         self.current_ext_result = None
         self.current_params = None
-        self.extended_var = tk.BooleanVar(value=False)
+        self.extended_var = tk.BooleanVar(value=True)
 
         self._build_header()
         self._build_input_panel()
@@ -678,30 +679,40 @@ class MalariaModelApp:
             ent.grid(row=row, column=col + 1, sticky="w", padx=(0, 14), pady=3)
             self.entries[key] = ent
 
-    def _build_action_bar(self):
-        """Build consistent action bar with Clear, Copy LaTeX, Checks, Sensitivity, Exports, and Calculate."""
-        bar_frame = tk.Frame(self.root, bg=BG_COLOR)
-        bar_frame.pack(fill="x", padx=15, pady=4)
-
-        btn_style = dict(
-            bg=BG_COLOR, fg=FG_COLOR, font=("Arial", 8, "bold"),
-            activebackground="#F3F4F6", relief="solid", bd=1, padx=10, pady=3, cursor="hand2",
+    def _make_button(self, parent, text, command, bg, fg, hover_bg, font=("Arial", 8, "bold"), padx=11, pady=4, width=None):
+        """Create a minimal flat button with subtle hover feedback."""
+        kw = dict(
+            text=text, command=command, bg=bg, fg=fg, font=font,
+            activebackground=hover_bg, activeforeground=fg,
+            relief="solid", bd=1, padx=padx, pady=pady, cursor="hand2",
         )
+        if width is not None:
+            kw["width"] = width
+        btn = tk.Button(parent, **kw)
+        btn.bind("<Enter>", lambda _e: btn.configure(bg=hover_bg))
+        btn.bind("<Leave>", lambda _e: btn.configure(bg=bg))
+        return btn
 
-        tk.Button(bar_frame, text="Clear", command=self.clear_fields, **btn_style).pack(side="left")
-        tk.Button(bar_frame, text="Copy LaTeX", command=self.copy_latex_code, **btn_style).pack(side="left", padx=(6, 0))
-        tk.Button(bar_frame, text="Run checks", command=self.run_checks, **btn_style).pack(side="left", padx=(6, 0))
-        tk.Button(bar_frame, text="Sensitivity", command=self.run_sensitivity, **btn_style).pack(side="left", padx=(6, 0))
-        tk.Button(bar_frame, text="Export PNG", command=self.export_png, **btn_style).pack(side="left", padx=(6, 0))
-        tk.Button(bar_frame, text="Export CSV", command=self.export_baseline_csv, **btn_style).pack(side="left", padx=(6, 0))
+    def _build_action_bar(self):
+        """Build minimal action bar with Clear, Defaults, and Calculate & Simulate."""
+        bar_frame = tk.Frame(self.root, bg=BG_COLOR)
+        bar_frame.pack(fill="x", padx=15, pady=6)
 
-        self.lbl_copy_status = tk.Label(bar_frame, text="", font=("Arial", 8, "italic"), bg=BG_COLOR, fg=ACCENT_GREEN)
-        self.lbl_copy_status.pack(side="left", padx=8)
+        # Field controls: Clear & Defaults
+        self._make_button(
+            bar_frame, "Clear", self.clear_fields,
+            bg=BG_COLOR, fg="#991B1B", hover_bg="#FEF2F2",
+        ).pack(side="left")
+        self._make_button(
+            bar_frame, "Defaults", self.reset_defaults,
+            bg=BG_COLOR, fg=FG_COLOR, hover_bg="#F3F4F6",
+        ).pack(side="left", padx=(8, 0))
 
-        tk.Button(
-            bar_frame, text="▶ Calculate & Simulate", width=21, bg=FG_COLOR, fg="#FFFFFF",
-            font=("Arial", 9, "bold"), activebackground="#374151", activeforeground="#FFFFFF",
-            relief="solid", bd=1, pady=2, cursor="hand2", command=self.run_model,
+        # Primary CTA button (bold charcoal)
+        self._make_button(
+            bar_frame, "▶  Calculate & Simulate", self.run_model,
+            bg=FG_COLOR, fg="#FFFFFF", hover_bg="#1F2937",
+            font=("Arial", 9, "bold"), padx=16, pady=4,
         ).pack(side="right")
 
     def _build_kpi_banner(self):
@@ -722,32 +733,9 @@ class MalariaModelApp:
         self.lbl_eq.grid(row=0, column=2, sticky="e")
 
     def _build_canvas_panel(self):
-        """Build scrollable container for the unified Matplotlib figure (plot + vertical formulas)."""
-        outer = tk.Frame(self.root, bg=BG_COLOR)
-        outer.pack(fill="both", expand=True, padx=15, pady=4)
-
-        self.scroll_canvas = tk.Canvas(outer, bg=BG_COLOR, highlightthickness=0)
-        self.v_scrollbar = tk.Scrollbar(outer, orient="vertical", command=self.scroll_canvas.yview)
-        self.scroll_canvas.configure(yscrollcommand=self.v_scrollbar.set)
-
-        self.v_scrollbar.pack(side="right", fill="y")
-        self.scroll_canvas.pack(side="left", fill="both", expand=True)
-
-        self.canvas_container = tk.Frame(self.scroll_canvas, bg=BG_COLOR)
-        self.scroll_window = self.scroll_canvas.create_window((0, 0), window=self.canvas_container, anchor="nw")
-
-        self.canvas_container.bind(
-            "<Configure>",
-            lambda _e: self.scroll_canvas.configure(scrollregion=self.scroll_canvas.bbox("all")),
-        )
-        self.scroll_canvas.bind(
-            "<Configure>",
-            lambda e: self.scroll_canvas.itemconfigure(self.scroll_window, width=e.width),
-        )
-        self.scroll_canvas.bind_all(
-            "<MouseWheel>",
-            lambda e: self.scroll_canvas.yview_scroll(int(-1 * (e.delta / 120)), "units"),
-        )
+        """Build direct, scrollbar-free container for the unified Matplotlib figure."""
+        self.canvas_container = tk.Frame(self.root, bg=BG_COLOR)
+        self.canvas_container.pack(fill="both", expand=True, padx=15, pady=(2, 8))
 
     def _parse_params(self) -> Optional[SimulationParameters]:
         """Validate and parse GUI entries into SimulationParameters."""
@@ -860,6 +848,14 @@ class MalariaModelApp:
         self.current_result = None
         self.current_ext_result = None
         self._clear_canvas()
+
+    def reset_defaults(self):
+        """Restore all baseline and climate-driven inputs to their default values and re-run."""
+        for _label, default_val, key in BASELINE_FIELDS + EXTENDED_FIELDS:
+            ent = self.entries[key]
+            ent.delete(0, tk.END)
+            ent.insert(0, default_val)
+        self.run_model()
 
     def _clear_canvas(self):
         """Destroy current figure canvas and free memory."""
