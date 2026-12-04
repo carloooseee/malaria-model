@@ -403,13 +403,15 @@ def create_unified_figure(
     else:
         l1, = ax_plot.plot(result.t, result.X * 100, label="Baseline Humans (%)", color="#D9381E", linewidth=2.0)
         l2, = ax_plot.plot(ext_result.t, ext_result.x * 100, label="Extended Humans (%)", color="#15803D", linewidth=2.2)
-        lines = [l1, l2]
+        l_bm, = ax_plot.plot(result.t, result.Y * 100, label="Baseline Mosquitoes (%)", color="#1F77B4", linestyle="--", linewidth=1.8)
+        l_em, = ax_plot.plot(ext_result.t, ext_result.v * 100, label="Extended Inf. Mosq. (%)", color="#7C3AED", linestyle="-.", linewidth=1.8)
+        lines = [l1, l2, l_bm, l_em]
         if result.R0 > 1.0 and result.x_star is not None:
             l_eq = ax_plot.axhline(result.x_star * 100, color="#D9381E", linestyle=":", linewidth=1.3, alpha=0.8, label=f"Baseline Eq. x* ({result.x_star * 100:.1f}%)")
             lines.append(l_eq)
 
         ax_temp = ax_plot.twinx()
-        l3, = ax_temp.plot(ext_result.t, ext_result.T, label="Temperature T(t) (°C)", color="#6B7280", linestyle="--", linewidth=1.5)
+        l3, = ax_temp.plot(ext_result.t, ext_result.T, label="Temperature T(t) (°C)", color="#6B7280", linestyle="--", linewidth=1.4)
         ax_temp.set_ylabel("Temperature (°C)", fontsize=9, color=MUTED_COLOR)
         ax_temp.tick_params(axis="y", colors=MUTED_COLOR, labelsize=8.5)
         lines.append(l3)
@@ -419,7 +421,7 @@ def create_unified_figure(
             fontsize=10.8, fontweight="bold", color=FG_COLOR, pad=7
         )
         labels = [l.get_label() for l in lines]
-        ax_plot.legend(lines, labels, frameon=True, facecolor=BG_COLOR, edgecolor=BORDER_COLOR, fontsize=8.2, loc="upper left")
+        ax_plot.legend(lines, labels, frameon=True, facecolor=BG_COLOR, edgecolor=BORDER_COLOR, fontsize=7.8, ncol=2, loc="upper left")
 
     ax_plot.set_xlabel("Time (Days)", fontsize=9, color=MUTED_COLOR)
     ax_plot.set_ylabel("Infected Proportion (%)", fontsize=9, color=MUTED_COLOR)
