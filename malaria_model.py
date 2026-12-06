@@ -723,7 +723,7 @@ class MalariaModelApp:
         return btn
 
     def _build_action_bar(self):
-        """Build minimal action bar with Clear, Defaults, and Calculate & Simulate."""
+        """Build minimal action bar with Clear, Defaults, Run Checks, and Calculate & Simulate."""
         bar_frame = tk.Frame(self.root, bg=BG_COLOR)
         bar_frame.pack(fill="x", padx=15, pady=6)
 
@@ -736,6 +736,12 @@ class MalariaModelApp:
             bar_frame, "Defaults", self.reset_defaults,
             bg=BG_COLOR, fg=FG_COLOR, hover_bg="#F3F4F6",
         ).pack(side="left", padx=(8, 0))
+
+        # Verification button
+        self._make_button(
+            bar_frame, "✓ Run Checks", self.run_checks,
+            bg="#EFF6FF", fg="#1E3A8A", hover_bg="#DBEAFE",
+        ).pack(side="left", padx=(10, 0))
 
         # Primary CTA button (bold charcoal)
         self._make_button(
